@@ -2,6 +2,8 @@
 
 Private, web-based business analytics and executive reporting dashboard for the **DELTA MASTER DATABASE** Google Sheets workbook.
 
+🌐 **Live Dashboard:** [https://delta-dashbaord.onrender.com](https://delta-dashbaord.onrender.com)
+
 ---
 
 ## 🚀 Quick Start
