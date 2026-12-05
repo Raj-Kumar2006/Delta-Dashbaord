@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({ pageTitle, onOpenMobileSidebar }
                     }`}
                 />
                 <span className="tabular-nums">
-                  {syncStatus?.mode === 'live' ? 'Live' : 'Demo'} •{' '}
+                  {syncStatus?.mode === 'live' ? 'Live' : 'Offline'} •{' '}
                   {formatLastSync(syncStatus?.lastSyncTime ?? null)}
                 </span>
               </>
@@ -109,7 +109,7 @@ export const Header: React.FC<HeaderProps> = ({ pageTitle, onOpenMobileSidebar }
               }`}
           />
           <span className="tabular-nums">
-            {syncStatus?.mode === 'live' ? 'Live' : 'Demo'} • {formatLastSync(syncStatus?.lastSyncTime ?? null)}
+            {syncStatus?.mode === 'live' ? 'Live' : 'Offline'} • {formatLastSync(syncStatus?.lastSyncTime ?? null)}
           </span>
         </div>
       </div>

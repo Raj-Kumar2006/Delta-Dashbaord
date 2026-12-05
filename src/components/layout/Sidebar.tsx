@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
             <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-              {syncStatus?.mode === 'live' ? 'Live read-only sync active.' : 'Demo dataset active.'}
+              {syncStatus?.mode === 'live' ? 'Live read-only sync active.' : 'Sheet sync not configured.'}
             </p>
           </div>
 
@@ -172,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   Admin
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
-                  {user?.email || 'admin@delta.local'}
+                  {user?.email || ''}
                 </div>
               </div>
             </div>

@@ -27,7 +27,6 @@ interface PlatformTheme {
   hoverBorder: string;
   iconBox: string;
   iconColorClass: string;
-  barFill: string;
   funnelBg: string;
   roasBadge: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -43,7 +42,6 @@ const PLATFORM_THEMES: Record<string, PlatformTheme> = {
     iconBox:
       'bg-indigo-50/90 dark:bg-[#0E1528] border-indigo-200/80 dark:border-indigo-400/30 shadow-[0_4px_14px_-4px_rgba(99,102,241,0.35)]',
     iconColorClass: 'text-[#0081FB] dark:text-[#60A5FA]',
-    barFill: 'bg-gradient-to-r from-indigo-500 to-indigo-400',
     funnelBg: 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07]',
     roasBadge: 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-400/30 text-indigo-700 dark:text-indigo-300',
     icon: FaMeta,
@@ -57,7 +55,6 @@ const PLATFORM_THEMES: Record<string, PlatformTheme> = {
     iconBox:
       'bg-white dark:bg-[#0D1A16] border-emerald-200/80 dark:border-emerald-400/30 shadow-[0_4px_14px_-4px_rgba(16,185,129,0.35)]',
     iconColorClass: '',
-    barFill: 'bg-gradient-to-r from-emerald-500 to-teal-400',
     funnelBg: 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07]',
     roasBadge: 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/30 text-emerald-700 dark:text-emerald-300',
     icon: FcGoogle,
@@ -71,7 +68,6 @@ const PLATFORM_THEMES: Record<string, PlatformTheme> = {
     iconBox:
       'bg-cyan-50/90 dark:bg-[#0B1922] border-cyan-200/80 dark:border-cyan-400/30 shadow-[0_4px_14px_-4px_rgba(6,182,212,0.35)]',
     iconColorClass: 'text-[#26A5E4] dark:text-[#38BDF8]',
-    barFill: 'bg-gradient-to-r from-cyan-500 to-sky-400',
     funnelBg: 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07]',
     roasBadge: 'bg-cyan-50 dark:bg-cyan-500/15 border-cyan-200/80 dark:border-cyan-400/30 text-cyan-700 dark:text-cyan-300',
     icon: FaTelegram,
@@ -85,19 +81,11 @@ const PLATFORM_THEMES: Record<string, PlatformTheme> = {
     iconBox:
       'bg-slate-100 dark:bg-white/[0.07] border-slate-200/90 dark:border-white/20',
     iconColorClass: 'text-slate-600 dark:text-zinc-300',
-    barFill: 'bg-gradient-to-r from-slate-500 to-slate-400',
     funnelBg: 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07]',
     roasBadge: 'bg-slate-100 dark:bg-white/[0.07] border-slate-200/80 dark:border-white/[0.12] text-slate-700 dark:text-zinc-200',
     icon: Layers,
     tag: 'Additional Sources',
   },
-};
-
-const PLATFORM_DOTS: Record<string, string> = {
-  'Meta Ads': PLATFORM_THEMES['Meta Ads'].dot,
-  'Google Ads': PLATFORM_THEMES['Google Ads'].dot,
-  'Telegram Ads': PLATFORM_THEMES['Telegram Ads'].dot,
-  Other: PLATFORM_THEMES.Other.dot,
 };
 
 const PlatformSummaryCard: React.FC<{ platform: PlatformRecord }> = ({ platform: p }) => {

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useFilter } from '../context/FilterContext.js';
 import { apiFetch } from '../lib/api.js';
-import { useGsapStagger } from '../lib/animations.js';
+import { useGsapPage } from '../lib/animations.js';
 
 type ExportType = 'daily' | 'monthly' | 'platforms' | 'expenses';
 type ExportFormat = 'csv' | 'xlsx';
@@ -226,7 +226,7 @@ export const ReportsExportPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  useGsapStagger(pageRef, [], { y: 10, duration: 0.4, stagger: 0.05 });
+  useGsapPage(pageRef, []);
 
   const handleExport = async (type: ExportType, format: ExportFormat) => {
     const key = `${type}-${format}`;

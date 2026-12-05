@@ -12,8 +12,7 @@ export function prefersReducedMotion(): boolean {
  */
 export function useGsapPage(
   containerRef: RefObject<HTMLElement | null>,
-  deps: any[] = [],
-  _options?: { y?: number; duration?: number; stagger?: number; delay?: number }
+  deps: any[] = []
 ) {
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -157,11 +156,6 @@ export function useGsapPage(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
-
-/**
- * Legacy alias kept compatible if any component calls useGsapStagger.
- */
-export const useGsapStagger = useGsapPage;
 
 /**
  * Animates a single popover or dropdown surface smoothly.

@@ -11,25 +11,23 @@ const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
 
-const INSECURE_DEFAULTS = new Set([
-  'delta-dashboard-super-secure-secret-key-2026',
-  'delta-dashboard-super-secure-secret-key-2026-change-in-production',
+const PLACEHOLDER_VALUES = new Set([
   'replace-with-a-random-64-char-hex-secret-in-production',
-  'delta2026admin',
+  'replace-with-random-64-char-hex-secret-in-production',
   'change-me-strong-password-123',
 ]);
 
 function resolveJwtSecret(): string {
   const envSecret = process.env.JWT_SECRET?.trim();
   if (isProd) {
-    if (!envSecret || envSecret.length < 32 || INSECURE_DEFAULTS.has(envSecret)) {
+    if (!envSecret || envSecret.length < 32 || PLACEHOLDER_VALUES.has(envSecret)) {
       throw new Error(
         'FATAL: JWT_SECRET must be set to a unique >= 32-character secret in production.'
       );
     }
     return envSecret;
   }
-  if (envSecret && envSecret.length >= 32 && !INSECURE_DEFAULTS.has(envSecret)) {
+  if (envSecret && envSecret.length >= 32 && !PLACEHOLDER_VALUES.has(envSecret)) {
     return envSecret;
   }
   // Never accept weak/short secrets even in dev; generate ephemeral 48-byte key instead
@@ -37,6 +35,16 @@ function resolveJwtSecret(): string {
     console.warn('SECURITY WARNING: JWT_SECRET in .env is weak or <32 chars; using an ephemeral random secret in dev.');
   }
   return crypto.randomBytes(48).toString('hex');
+}
+
+function resolveAdminEmailFromSource(
+  source: Record<string, string | undefined>
+): string {
+  const email = source.ADMIN_EMAIL?.toLowerCase().trim();
+  if (!email) {
+    throw new Error('FATAL: ADMIN_EMAIL must be configured in .env or environment.');
+  }
+  return email;
 }
 
 function resolveAdminPasswordHashFromSource(
@@ -51,7 +59,7 @@ function resolveAdminPasswordHashFromSource(
   }
   const rawPassword = source.ADMIN_PASSWORD?.trim();
   if (isProd) {
-    if (!rawPassword || rawPassword.length < 8 || INSECURE_DEFAULTS.has(rawPassword)) {
+    if (!rawPassword || rawPassword.length < 8 || PLACEHOLDER_VALUES.has(rawPassword)) {
       throw new Error(
         'FATAL: Set ADMIN_PASSWORD_HASH (bcrypt) or a strong >= 8-char ADMIN_PASSWORD in production.'
       );
@@ -105,7 +113,7 @@ export const config = {
     .map(s => s.trim())
     .filter(Boolean),
   admin: {
-    email: (process.env.ADMIN_EMAIL || 'admin@delta.local').toLowerCase().trim(),
+    email: resolveAdminEmailFromSource(process.env),
     passwordHash: resolveAdminPasswordHashFromSource(process.env),
   },
   jwt: {
@@ -122,10 +130,6 @@ export const config = {
       : '',
     appsScriptUrl: process.env.GOOGLE_APPS_SCRIPT_URL?.trim() || '',
     appsScriptToken: process.env.GOOGLE_APPS_SCRIPT_TOKEN?.trim() || '',
-    syncIntervalMinutes: Math.max(
-      1,
-      parseInt(process.env.SYNC_INTERVAL_MINUTES || '1', 10) || 1
-    ),
     liveSyncIntervalSeconds: Math.max(
       5,
       parseInt(process.env.LIVE_SYNC_INTERVAL_SECONDS || '10', 10) || 10
@@ -149,7 +153,7 @@ export function refreshAdminFromEnv(): boolean {
     const nextIdleMs = resolveIdleTimeoutMsFromSource(parsed);
     config.jwt.idleTimeoutMs = nextIdleMs;
 
-    const nextEmail = (parsed.ADMIN_EMAIL || 'admin@delta.local').toLowerCase().trim();
+    const nextEmail = resolveAdminEmailFromSource(parsed);
     const nextCredKey = computeCredentialKey(parsed);
 
     if (nextEmail !== config.admin.email || nextCredKey !== lastCredentialKey) {

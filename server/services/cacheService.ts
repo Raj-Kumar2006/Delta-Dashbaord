@@ -1,6 +1,5 @@
 import crypto from 'crypto';
 import { GoogleSheetsService } from './googleSheets.js';
-import { generateMockDataset, mockSettings } from './mockData.js';
 import { config } from '../config.js';
 import {
   DailySummaryRow,
@@ -12,6 +11,11 @@ import {
   SyncStatus,
 } from '../types.js';
 
+const EMPTY_SETTINGS: MasterSettings = {
+  platforms: [],
+  expenseCategories: [],
+};
+
 class CacheService {
   private googleSheetsService: GoogleSheetsService;
 
@@ -20,14 +24,14 @@ class CacheService {
   public platformPerformance: PlatformPerformanceRow[] = [];
   public businessExpenses: BusinessExpenseRow[] = [];
   public monthlySummary: MonthlySummaryRow[] = [];
-  public settings: MasterSettings = mockSettings;
+  public settings: MasterSettings = EMPTY_SETTINGS;
 
   public syncStatus: SyncStatus = {
     status: 'idle',
     lastSyncTime: null,
     lastError: null,
-    mode: 'mock',
-    sheetId: 'Demo Mode',
+    mode: 'unconfigured',
+    sheetId: 'Not Configured',
     dataVersion: 1,
     recordsCount: {
       dailySummary: 0,
@@ -45,35 +49,25 @@ class CacheService {
 
   constructor() {
     this.googleSheetsService = new GoogleSheetsService();
-    this.initDefaultData();
+    this.initState();
     this.startScheduledSync();
   }
 
-  private initDefaultData() {
-    const mock = generateMockDataset();
-    this.dailySummary = mock.dailySummary;
-    this.adAccountSpend = [];
-    this.platformPerformance = mock.platformPerformance;
-    this.businessExpenses = mock.businessExpenses;
-    this.monthlySummary = mock.monthlySummary;
-    this.settings = mockSettings;
-
+  private initState() {
     this.lastSnapshotHash = this.computeSnapshotHash();
+    const configured = this.googleSheetsService.isConfigured();
     this.syncStatus = {
-      status: 'synced',
-      lastSyncTime: new Date().toISOString(),
-      lastError: null,
-      mode: 'mock',
-      sheetId:
-        config.googleSheets.sheetId || config.googleSheets.appsScriptUrl
-          ? 'Configured (Pending Sync)'
-          : 'Demo Mode',
+      status: 'idle',
+      lastSyncTime: null,
+      lastError: configured ? null : 'Google Sheets source is not configured.',
+      mode: configured ? 'live' : 'unconfigured',
+      sheetId: configured ? 'Configured (Pending Sync)' : 'Not Configured',
       dataVersion: this.dataVersion,
       recordsCount: {
-        dailySummary: this.dailySummary.length,
-        platformPerformance: this.platformPerformance.length,
-        businessExpenses: this.businessExpenses.length,
-        monthlySummary: this.monthlySummary.length,
+        dailySummary: 0,
+        platformPerformance: 0,
+        businessExpenses: 0,
+        monthlySummary: 0,
       },
     };
   }
@@ -168,11 +162,12 @@ class CacheService {
           this.emitStatus();
         }
       } else {
-        const mock = generateMockDataset();
-        this.dailySummary = mock.dailySummary;
-        this.platformPerformance = mock.platformPerformance;
-        this.businessExpenses = mock.businessExpenses;
-        this.monthlySummary = mock.monthlySummary;
+        this.dailySummary = [];
+        this.adAccountSpend = [];
+        this.platformPerformance = [];
+        this.businessExpenses = [];
+        this.monthlySummary = [];
+        this.settings = EMPTY_SETTINGS;
 
         const nextHash = this.computeSnapshotHash();
         if (nextHash !== this.lastSnapshotHash) {
@@ -181,17 +176,17 @@ class CacheService {
         }
 
         this.syncStatus = {
-          status: 'synced',
-          lastSyncTime: new Date().toISOString(),
-          lastError: null,
-          mode: 'mock',
-          sheetId: 'Demo Mode',
+          status: 'idle',
+          lastSyncTime: null,
+          lastError: 'Google Sheets source is not configured.',
+          mode: 'unconfigured',
+          sheetId: 'Not Configured',
           dataVersion: this.dataVersion,
           recordsCount: {
-            dailySummary: this.dailySummary.length,
-            platformPerformance: this.platformPerformance.length,
-            businessExpenses: this.businessExpenses.length,
-            monthlySummary: this.monthlySummary.length,
+            dailySummary: 0,
+            platformPerformance: 0,
+            businessExpenses: 0,
+            monthlySummary: 0,
           },
         };
         if (!silent) {

@@ -452,20 +452,9 @@ export class GoogleSheetsService {
   }
 
   private parseSettings(values: unknown[][]): MasterSettings {
-    const defaultSettings: MasterSettings = {
-      platforms: ['Meta Ads', 'Google Ads', 'Telegram Ads', 'Other'],
-      expenseCategories: [
-        'Landing Pages',
-        'Graphics Designing',
-        'Google Verified Ad Accounts',
-        'Meta Agency Accounts',
-        'Domain Purchase',
-        'Software Subscription',
-        'Meta Ad Account Commission',
-        'Other Expenses',
-      ],
-    };
-    if (values.length < 2) return defaultSettings;
+    if (values.length < 2) {
+      return { platforms: [], expenseCategories: [] };
+    }
 
     const headers = values[0].map(h => String(h).trim().toLowerCase());
     const platIdx = headers.findIndex(h => h.includes('platform'));
@@ -489,9 +478,8 @@ export class GoogleSheetsService {
     }
 
     return {
-      platforms: platforms.length > 0 ? platforms : defaultSettings.platforms,
-      expenseCategories:
-        expenseCategories.length > 0 ? expenseCategories : defaultSettings.expenseCategories,
+      platforms,
+      expenseCategories,
     };
   }
 }

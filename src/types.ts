@@ -112,7 +112,7 @@ export interface SyncStatus {
   status: 'idle' | 'syncing' | 'synced' | 'failed';
   lastSyncTime: string | null;
   lastError: string | null;
-  mode: 'live' | 'mock';
+  mode: 'live' | 'unconfigured';
   sheetId: string;
   dataVersion?: number;
   recordsCount: {

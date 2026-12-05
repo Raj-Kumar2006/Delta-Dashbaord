@@ -5,7 +5,6 @@ export interface DailySummaryRow {
   verifiedDepositors: number;
   depositAmount: number;
   adSpend: number;
-  notes?: string;
 }
 
 export interface AdAccountSpendRow {
@@ -63,7 +62,7 @@ export interface SyncStatus {
   status: 'idle' | 'syncing' | 'synced' | 'failed';
   lastSyncTime: string | null;
   lastError: string | null;
-  mode: 'live' | 'mock';
+  mode: 'live' | 'unconfigured';
   sheetId: string;
   dataVersion?: number;
   recordsCount: {
@@ -100,14 +99,4 @@ export interface OverviewKPIs {
   cpd: number | null; // Ad Spend / Depositors
   leadToRegistrationPct: number | null;
   registrationToDepositorPct: number | null;
-
-  // Prior period comparisons (% delta)
-  comparison?: {
-    depositAmountDelta: number | null;
-    adSpendDelta: number | null;
-    roasDelta: number | null;
-    totalCostDelta: number | null;
-    leadsDelta: number | null;
-    depositorsDelta: number | null;
-  };
 }

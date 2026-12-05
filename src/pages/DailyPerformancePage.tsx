@@ -4,7 +4,7 @@ import { useFilter } from '../context/FilterContext.js';
 import { DailyRecord } from '../types.js';
 import { formatINR, formatNumber, formatPercent, formatMultiple, formatDateDDMMYYYY } from '../lib/utils.js';
 import { apiFetch } from '../lib/api.js';
-import { useGsapStagger } from '../lib/animations.js';
+import { useGsapPage } from '../lib/animations.js';
 
 export const DailyPerformancePage: React.FC = () => {
   const { queryString, dataVersion } = useFilter();
@@ -19,7 +19,7 @@ export const DailyPerformancePage: React.FC = () => {
   const pageRef = useRef<HTMLDivElement>(null);
   const lastQueryRef = useRef<string>(queryString);
 
-  useGsapStagger(pageRef, [loading], { y: 8, duration: 0.35, stagger: 0.04 });
+  useGsapPage(pageRef, [loading]);
 
   useEffect(() => {
     const isFilterChange = lastQueryRef.current !== queryString;
