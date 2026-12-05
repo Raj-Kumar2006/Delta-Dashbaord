@@ -12,9 +12,18 @@ npm install
 ```
 
 ### 2. Configure Environment Variables
-Copy `.env.example` to `.env` and set your `ADMIN_EMAIL`, `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`), and `JWT_SECRET`:
-```bash
-cp .env.example .env
+Create a `.env` file in the project root with your admin credentials, session secret, and Google Apps Script details:
+```env
+PORT=5000
+NODE_ENV=development
+ADMIN_EMAIL=your-admin-email@example.com
+ADMIN_PASSWORD=your-strong-password
+JWT_SECRET=replace-with-random-64-char-hex-secret
+SESSION_IDLE_TIMEOUT_MINUTES=15
+
+GOOGLE_APPS_SCRIPT_URL=https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec
+GOOGLE_APPS_SCRIPT_TOKEN=your_secret_token_here
+LIVE_SYNC_INTERVAL_SECONDS=10
 ```
 
 ### 3. Run the Development Server
@@ -36,59 +45,73 @@ Sign in using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in your `.env` f
 
 ---
 
-## 📊 Google Sheets Access Setup (DELTA MASTER DATABASE)
+## 📊 Google Sheets Access Setup (Google Apps Script)
 
-The dashboard is designed as a **read-only analytics layer** that preserves your original spreadsheet records and formulas.
+The dashboard acts as a **read-only analytics layer** that preserves your original spreadsheet records and formulas.
 
-To connect your live Google Sheet:
+To connect your live **DELTA MASTER DATABASE** Google Sheet using **Google Apps Script**:
 
-### Step 1: Create a Google Cloud Service Account
-1. Open the [Google Cloud Console](https://console.cloud.google.com/).
-2. Create a new project (e.g., `Delta-Analytics`).
-3. Go to **APIs & Services > Library**, search for **Google Sheets API**, and click **Enable**.
-4. Go to **IAM & Admin > Service Accounts** and click **Create Service Account**.
-5. Give it a name (e.g., `delta-sheet-reader`).
-6. Once created, click on the service account > **Keys** tab > **Add Key > Create new key > JSON**.
-7. Download the `.json` key file.
+### Step 1: Open Apps Script in Your Sheet
+1. Open your **DELTA MASTER DATABASE** workbook in Google Sheets.
+2. From the top menu, click **Extensions > Apps Script**.
 
-### Step 2: Share Your Google Sheet
-1. Open your **DELTA MASTER DATABASE** in Google Sheets.
-2. Click the **Share** button at the top right.
-3. Paste the Service Account email address:
-   `delta-sheet-reader@your-project.iam.gserviceaccount.com`
-4. Set the role to **Viewer** (Read-Only).  
-   *(No edit permissions are needed or used! Your personal Google account password is never required.)*
+### Step 2: Paste the Read-Only Web App Script (`Code.gs`)
+Replace the default code in `Code.gs` with the following script (and set your own `SECRET_TOKEN`):
+```javascript
+const SECRET_TOKEN = 'your_secret_token_here';
 
-### Step 3: Add to `.env`
-Open `.env` and fill:
-```env
-GOOGLE_SHEET_ID="your_google_sheet_id_here"
-GOOGLE_SERVICE_ACCOUNT_EMAIL="delta-sheet-reader@your-project.iam.gserviceaccount.com"
-GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgk..."
+function doGet(e) {
+  const token = (e && e.parameter && e.parameter.token) ? String(e.parameter.token) : '';
+  if (SECRET_TOKEN && token !== SECRET_TOKEN) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ error: 'Unauthorized' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const readTab = (name) => {
+    const sheet = ss.getSheetByName(name);
+    return sheet ? sheet.getDataRange().getValues() : [];
+  };
+
+  const payload = {
+    dailySummary: readTab('Daily Summary'),
+    adAccountSpend: readTab('Ad Account Spend'),
+    platformPerformance: readTab('Platform Performance'),
+    businessExpenses: readTab('Business Expenses'),
+    monthlySummary: readTab('Monthly Summary'),
+    settings: readTab('Settings'),
+  };
+
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 ```
-*Note: Your `GOOGLE_SHEET_ID` is the long string between `/d/` and `/edit` in your Google Sheet URL:*
-`https://docs.google.com/spreadsheets/d/1A2B3C4D5E6F.../edit`
+
+### Step 3: Deploy as a Web App
+1. Click **Deploy > New deployment**.
+2. Click the gear icon next to **Select type** and choose **Web app**.
+3. Set **Execute as** to **Me** and **Who has access** to **Anyone**.
+4. Click **Deploy**, authorize read access when prompted, and copy the **Web app URL** (`https://script.google.com/macros/s/.../exec`).
+
+### Step 4: Add to `.env`
+Open `.env` and set:
+```env
+GOOGLE_APPS_SCRIPT_URL="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec"
+GOOGLE_APPS_SCRIPT_TOKEN="your_secret_token_here"
+LIVE_SYNC_INTERVAL_SECONDS=10
+```
+*(The server automatically syncs live sheet updates in the background and streams them to the dashboard over SSE.)*
 
 ---
 
-## 🔒 Authentication & Supabase Setup
+## 🔒 Authentication & Session Security
 
-Delta Dashboard includes two secure authentication options:
-
-### Option A: Built-in Secure Server JWT & Bcrypt (Active by default)
-- Credentials configured securely via `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `JWT_SECRET`).
-- Issues signed JWT tokens and HttpOnly secure session cookies with CSRF & rate limit protection.
-
-### Option B: Supabase Auth (Recommended for Multi-user SaaS)
-1. Create a free project at [https://supabase.com](https://supabase.com).
-2. Under **Authentication > Users**, invite or create your admin users.
-3. In **Project Settings > API**, copy your **Project URL** and **anon public key**.
-4. Add to `.env`:
-   ```env
-   SUPABASE_URL="https://your-project.supabase.co"
-   SUPABASE_ANON_KEY="your-anon-key"
-   SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
-   ```
+- **Server-Side JWT & Bcrypt**: Credentials are configured via `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH`, `JWT_SECRET`) and live-reloaded on `.env` updates.
+- **Per-Tab Session Isolation**: Every browser tab requires its own login (`HttpOnly` session cookie + per-tab `X-Tab-Token`), so copying a URL into a new tab always prompts for login.
+- **Inactivity Auto-Logout**: Automatically logs out inactive sessions on both client and server after `SESSION_IDLE_TIMEOUT_MINUTES` (default `15` minutes).
+- **CSRF, Rate Limiting & Route Protection**: All `/api/*` data and export endpoints validate session tokens, CSRF headers, and allowed origins.
 
 ---
 
@@ -117,5 +140,5 @@ Delta Dashboard includes two secure authentication options:
 - **4. Monthly Reports:** Month-to-month performance, all-in acquisition costs, and financial multiples.
 - **5. Business Expenses:** Fixed vs Variable expenses breakdown across the 8 standard categories with donut distribution.
 - **6. Reports & Export:** 1-click download of filtered reports in CSV and Microsoft Excel (.xlsx) formats.
-- **7. Settings:** System sync status, Google Sheets connection guide, Supabase instructions, and theme preference toggle.
+- **7. Settings:** Theme preference toggle (`Light`, `Dark`, `System`) and startup defaults.
 - **Light & Dark Theme:** Full high-contrast theme support, switchable from the top navigation and persisted in localStorage.
