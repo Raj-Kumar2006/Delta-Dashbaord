@@ -201,12 +201,21 @@ export class AnalyticsService {
       roas: d.adSpend > 0 ? Number((d.depositAmount / d.adSpend).toFixed(2)) : 0,
     }));
 
-    const costVsDeposit = sortedDaily.map(d => {
-      const dayExpense = dailyExpenseMap.get(d.date) || 0;
+    const dailyByDate = new Map<string, (typeof sortedDaily)[number]>();
+    for (const d of sortedDaily) {
+      dailyByDate.set(d.date, d);
+    }
+    const costDates = Array.from(new Set([...dailyByDate.keys(), ...dailyExpenseMap.keys()])).sort((a, b) =>
+      a.localeCompare(b)
+    );
+
+    const costVsDeposit = costDates.map(date => {
+      const day = dailyByDate.get(date);
+      const dayExpense = dailyExpenseMap.get(date) || 0;
       return {
-        date: d.date,
-        depositAmount: d.depositAmount,
-        totalBusinessCost: d.adSpend + dayExpense,
+        date,
+        depositAmount: day?.depositAmount || 0,
+        totalBusinessCost: (day?.adSpend || 0) + dayExpense,
       };
     });
 
@@ -282,10 +291,18 @@ export class AnalyticsService {
     });
   }
 
+  private normalizePlatformName(raw: string): string {
+    const trimmed = raw.trim() || 'Other';
+    const match = cacheService.settings.platforms.find(
+      p => p.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    return match || trimmed;
+  }
+
   private aggregateByPlatform(filters: FilterOptions) {
     const platRows = this.filterByDate(cacheService.platformPerformance, filters);
     const spendRows = this.filterByDate(cacheService.adAccountSpend, filters);
-    const hasInlineSpend = platRows.some(r => r.adSpend > 0);
+    const platformsWithInlineSpend = new Set<string>();
 
     const map = new Map<
       string,
@@ -312,7 +329,11 @@ export class AnalyticsService {
     };
 
     for (const r of platRows) {
-      const agg = ensureEntry(r.platform);
+      const platform = this.normalizePlatformName(r.platform);
+      const agg = ensureEntry(platform);
+      if (r.adSpend > 0) {
+        platformsWithInlineSpend.add(platform);
+      }
       agg.adSpend += r.adSpend;
       agg.leads += r.leads;
       agg.registrations += r.registrations;
@@ -320,9 +341,10 @@ export class AnalyticsService {
       agg.depositAmount += r.depositAmount;
     }
 
-    if (!hasInlineSpend) {
-      for (const s of spendRows) {
-        const agg = ensureEntry(s.platform);
+    for (const s of spendRows) {
+      const platform = this.normalizePlatformName(s.platform);
+      if (!platformsWithInlineSpend.has(platform)) {
+        const agg = ensureEntry(platform);
         agg.adSpend += s.adSpend;
       }
     }
@@ -358,8 +380,16 @@ export class AnalyticsService {
     };
   }
 
+  private parseMonthSortKey(label: string): number {
+    const parsed = Date.parse(`01 ${label} UTC`);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
   public getMonthlyReports() {
-    return cacheService.monthlySummary.map(m => {
+    const sortedMonthly = [...cacheService.monthlySummary].sort(
+      (a, b) => this.parseMonthSortKey(b.month) - this.parseMonthSortKey(a.month)
+    );
+    return sortedMonthly.map(m => {
       const cpl = m.leads > 0 ? Math.round(m.adSpend / m.leads) : null;
       const cpr = m.registrations > 0 ? Math.round(m.adSpend / m.registrations) : null;
       const cpd = m.verifiedDepositors > 0 ? Math.round(m.adSpend / m.verifiedDepositors) : null;

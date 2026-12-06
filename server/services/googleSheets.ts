@@ -243,14 +243,51 @@ export class GoogleSheetsService {
     if (isoMatch) return isoMatch[1];
     const parts = str.split(/[-/.]/);
     if (parts.length === 3) {
-      if (parts[0].length === 4) {
+      if (parts[0].length === 4 && /^\d+$/.test(parts[1]) && /^\d+$/.test(parts[2])) {
         return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
       }
-      if (parts[2].length === 4) {
+      if (parts[2].length === 4 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
         return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       }
     }
+    const textDate = new Date(`${str} UTC`);
+    if (!Number.isNaN(textDate.getTime())) {
+      const y = textDate.getUTCFullYear();
+      const m = String(textDate.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(textDate.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
     return '';
+  }
+
+  private isDerivedMetricHeader(header: string): boolean {
+    return /\bcost\b|\bper\b|\bto\b|%|\broas\b|\bmultiple\b|\ball-in\b|\bcpl\b|\bcpr\b|\bcpd\b/.test(header);
+  }
+
+  private findCountColumnIdx(headers: string[], matcher: (h: string) => boolean): number {
+    return headers.findIndex(h => !this.isDerivedMetricHeader(h) && matcher(h));
+  }
+
+  private findDepositAmountIdx(headers: string[]): number {
+    const isDepositAmountCandidate = (h: string) =>
+      h.includes('deposit') &&
+      !h.includes('depositor') &&
+      !h.includes('verified') &&
+      !this.isDerivedMetricHeader(h);
+
+    const exactIdx = headers.findIndex(
+      h =>
+        isDepositAmountCandidate(h) &&
+        (h.includes('amount') ||
+          h.includes('total') ||
+          /\brs\.?\b/.test(h) ||
+          h.includes('₹') ||
+          h.includes('inr') ||
+          /\bdeposits\b/.test(h))
+    );
+    if (exactIdx >= 0) return exactIdx;
+
+    return headers.findIndex(isDepositAmountCandidate);
   }
 
   private parseDailySummary(values: unknown[][]): DailySummaryRow[] {
@@ -258,13 +295,11 @@ export class GoogleSheetsService {
     const headers = values[0].map(h => String(h).trim().toLowerCase());
 
     const dateIdx = headers.findIndex(h => h.includes('date'));
-    const leadsIdx = headers.findIndex(h => h.includes('lead'));
-    const regIdx = headers.findIndex(h => h.includes('reg'));
-    const depIdx = headers.findIndex(h => h.includes('depositor') || h.includes('verified'));
-    const depAmtIdx = headers.findIndex(
-      h => h.includes('deposit') && (h.includes('amount') || h.includes('total') || h.includes('rs') || h.includes('₹'))
-    );
-    const spendIdx = headers.findIndex(h => h.includes('ad spend') || h.includes('spend'));
+    const leadsIdx = this.findCountColumnIdx(headers, h => h.includes('lead'));
+    const regIdx = this.findCountColumnIdx(headers, h => h.includes('reg'));
+    const depIdx = this.findCountColumnIdx(headers, h => h.includes('depositor') || h.includes('verified'));
+    const depAmtIdx = this.findDepositAmountIdx(headers);
+    const spendIdx = headers.findIndex(h => h.includes('ad spend') || h.includes('ad_spend') || h.includes('spend'));
 
     if (dateIdx < 0) return [];
 
@@ -320,13 +355,11 @@ export class GoogleSheetsService {
     const headers = values[0].map(h => String(h).trim().toLowerCase());
     const dateIdx = headers.findIndex(h => h.includes('date'));
     const platIdx = headers.findIndex(h => h.includes('platform'));
-    const spendIdx = headers.findIndex(h => h.includes('spend'));
-    const leadsIdx = headers.findIndex(h => h.includes('lead'));
-    const regIdx = headers.findIndex(h => h.includes('reg'));
-    const depIdx = headers.findIndex(h => h.includes('depositor') || h.includes('verified'));
-    const depAmtIdx = headers.findIndex(
-      h => h.includes('deposit') && (h.includes('amount') || h.includes('total'))
-    );
+    const spendIdx = headers.findIndex(h => h.includes('ad spend') || h.includes('ad_spend') || h.includes('spend'));
+    const leadsIdx = this.findCountColumnIdx(headers, h => h.includes('lead'));
+    const regIdx = this.findCountColumnIdx(headers, h => h.includes('reg'));
+    const depIdx = this.findCountColumnIdx(headers, h => h.includes('depositor') || h.includes('verified'));
+    const depAmtIdx = this.findDepositAmountIdx(headers);
 
     if (dateIdx < 0) return [];
 
@@ -358,6 +391,7 @@ export class GoogleSheetsService {
     const typeIdx = headers.findIndex(h => h.includes('type'));
     const amtIdx = headers.findIndex(h => h.includes('amount') || h.includes('cost'));
     const descIdx = headers.findIndex(h => h.includes('description') || h.includes('note'));
+    const remarksIdx = headers.findIndex(h => h.includes('remark'));
 
     if (dateIdx < 0) return [];
 
@@ -370,6 +404,8 @@ export class GoogleSheetsService {
       if (!date) continue;
       const rawType = typeIdx >= 0 ? cleanCellText(row[typeIdx], 'Variable') : 'Variable';
       const type: 'Fixed' | 'Variable' = /fixed/i.test(rawType) ? 'Fixed' : 'Variable';
+      const desc = descIdx >= 0 ? cleanCellText(row[descIdx]) : '';
+      const remarks = remarksIdx >= 0 ? cleanCellText(row[remarksIdx]) : '';
 
       rows.push({
         id: `exp-${i}-${date}`,
@@ -377,20 +413,32 @@ export class GoogleSheetsService {
         category: catIdx >= 0 ? cleanCellText(row[catIdx], 'Other Expenses') : 'Other Expenses',
         type,
         amount: amtIdx >= 0 ? this.cleanNumber(row[amtIdx]) : 0,
-        description: descIdx >= 0 ? cleanCellText(row[descIdx]) : '',
+        description: desc || remarks,
       });
     }
     return rows;
   }
 
-  private formatMonthLabel(raw: string): string {
+  private formatMonthLabel(rawVal: unknown): string {
+    if (typeof rawVal === 'number' && Number.isFinite(rawVal)) {
+      const utcMs = Math.round((rawVal - 25569) * 86400 * 1000);
+      const parsed = new Date(utcMs);
+      if (!Number.isNaN(parsed.getTime())) {
+        return new Intl.DateTimeFormat('en-US', {
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(parsed);
+      }
+    }
+    const raw = cleanCellText(rawVal);
     if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
       const parsed = new Date(raw);
       if (!Number.isNaN(parsed.getTime())) {
         return new Intl.DateTimeFormat('en-US', {
           month: 'short',
           year: 'numeric',
-          timeZone: 'Asia/Kolkata',
+          timeZone: SHEET_TIME_ZONE,
         }).format(parsed);
       }
     }
@@ -401,11 +449,11 @@ export class GoogleSheetsService {
     if (values.length < 2) return [];
     const headers = values[0].map(h => String(h).trim().toLowerCase());
     const monthIdx = headers.findIndex(h => h.includes('month'));
-    const leadsIdx = headers.findIndex(h => h.includes('lead'));
-    const regIdx = headers.findIndex(h => h.includes('reg'));
-    const depIdx = headers.findIndex(h => h.includes('depositor'));
-    const depAmtIdx = headers.findIndex(h => h.includes('deposit'));
-    const adSpendIdx = headers.findIndex(h => h.includes('ad spend') || h.includes('ad_spend'));
+    const leadsIdx = this.findCountColumnIdx(headers, h => h.includes('lead'));
+    const regIdx = this.findCountColumnIdx(headers, h => h.includes('reg'));
+    const depIdx = this.findCountColumnIdx(headers, h => h.includes('depositor') || h.includes('verified'));
+    const depAmtIdx = this.findDepositAmountIdx(headers);
+    const adSpendIdx = headers.findIndex(h => h.includes('ad spend') || h.includes('ad_spend') || h.includes('spend'));
     const expIdx = headers.findIndex(h => h.includes('expense'));
 
     if (monthIdx < 0) return [];
@@ -415,7 +463,8 @@ export class GoogleSheetsService {
     for (let i = 1; i < rowLimit; i++) {
       const row = values[i];
       if (!row) continue;
-      const monthRaw = cleanCellText(row[monthIdx]);
+      const rawMonthCell = row[monthIdx];
+      const monthRaw = cleanCellText(rawMonthCell);
       if (!monthRaw) continue;
 
       const leads = leadsIdx >= 0 ? this.cleanNumber(row[leadsIdx]) : 0;
@@ -438,7 +487,7 @@ export class GoogleSheetsService {
       }
 
       rows.push({
-        month: this.formatMonthLabel(monthRaw),
+        month: this.formatMonthLabel(rawMonthCell),
         leads,
         registrations,
         verifiedDepositors,
