@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, ShieldAlert } from 'lucide-react';
 import { useFilter } from '../context/FilterContext.js';
 import { DailyRecord } from '../types.js';
-import { formatINR, formatNumber, formatPercent, formatMultiple, formatDateDDMMYYYY } from '../lib/utils.js';
+import { formatINR, formatUnitCostINR, formatNumber, formatPercent, formatMultiple, formatDateDDMMYYYY } from '../lib/utils.js';
 import { apiFetch } from '../lib/api.js';
 import { useGsapPage } from '../lib/animations.js';
 
@@ -211,13 +211,13 @@ export const DailyPerformancePage: React.FC = () => {
                       {formatINR(row.adSpend)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.cpl)}
+                      {formatUnitCostINR(row.cpl)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.cpr)}
+                      {formatUnitCostINR(row.cpr)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.cpd)}
+                      {formatUnitCostINR(row.cpd)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-indigo-600 dark:text-indigo-400">
                       {formatPercent(row.leadToRegPct)}

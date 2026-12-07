@@ -25,6 +25,9 @@ function getIstNowDateParts(): { year: number; month: number; day: number; dayOf
   };
 }
 
+const toFixedOrNull = (numerator: number, denominator: number, decimals = 2): number | null =>
+  denominator > 0 ? Number((numerator / denominator).toFixed(decimals)) : null;
+
 export class AnalyticsService {
   /**
    * Filter rows by date string YYYY-MM-DD
@@ -163,24 +166,24 @@ export class AnalyticsService {
     const totalBusinessCost = totalAdSpend + totalBusinessExpenses;
 
     // Deposit ROAS = Total Deposit Amount ÷ Total Ad Spend (advertising expenditure only!)
-    const depositROAS = totalAdSpend > 0 ? Number((totalDepositAmount / totalAdSpend).toFixed(2)) : null;
+    const depositROAS = toFixedOrNull(totalDepositAmount, totalAdSpend, 2);
 
     // All-in Cost Per Lead = Total Business Cost ÷ Total Leads
-    const allInCostPerLead = totalLeads > 0 ? Math.round(totalBusinessCost / totalLeads) : null;
+    const allInCostPerLead = toFixedOrNull(totalBusinessCost, totalLeads, 2);
 
     // All-in Cost Per Registration = Total Business Cost ÷ Total Registrations
-    const allInCostPerRegistration = totalRegistrations > 0 ? Math.round(totalBusinessCost / totalRegistrations) : null;
+    const allInCostPerRegistration = toFixedOrNull(totalBusinessCost, totalRegistrations, 2);
 
     // All-in Cost Per Depositor = Total Business Cost ÷ Verified Depositors
-    const allInCostPerDepositor = verifiedDepositors > 0 ? Math.round(totalBusinessCost / verifiedDepositors) : null;
+    const allInCostPerDepositor = toFixedOrNull(totalBusinessCost, verifiedDepositors, 2);
 
     // Deposit to Total Cost Multiple = Deposit Amount ÷ Total Business Cost
-    const depositToTotalCostMultiple = totalBusinessCost > 0 ? Number((totalDepositAmount / totalBusinessCost).toFixed(2)) : null;
+    const depositToTotalCostMultiple = toFixedOrNull(totalDepositAmount, totalBusinessCost, 2);
 
     // Direct Ad metrics
-    const cpl = totalLeads > 0 ? Math.round(totalAdSpend / totalLeads) : null;
-    const cpr = totalRegistrations > 0 ? Math.round(totalAdSpend / totalRegistrations) : null;
-    const cpd = verifiedDepositors > 0 ? Math.round(totalAdSpend / verifiedDepositors) : null;
+    const cpl = toFixedOrNull(totalAdSpend, totalLeads, 2);
+    const cpr = toFixedOrNull(totalAdSpend, totalRegistrations, 2);
+    const cpd = toFixedOrNull(totalAdSpend, verifiedDepositors, 2);
     const leadToRegistrationPct = totalLeads > 0 ? Number(((totalRegistrations / totalLeads) * 100).toFixed(1)) : null;
     const registrationToDepositorPct = totalRegistrations > 0 ? Number(((verifiedDepositors / totalRegistrations) * 100).toFixed(1)) : null;
 
@@ -267,12 +270,12 @@ export class AnalyticsService {
     const rows = this.filterByDate(cacheService.dailySummary, filters);
 
     return rows.map(r => {
-      const cpl = r.leads > 0 ? Math.round(r.adSpend / r.leads) : null;
-      const cpr = r.registrations > 0 ? Math.round(r.adSpend / r.registrations) : null;
-      const cpd = r.verifiedDepositors > 0 ? Math.round(r.adSpend / r.verifiedDepositors) : null;
+      const cpl = toFixedOrNull(r.adSpend, r.leads, 2);
+      const cpr = toFixedOrNull(r.adSpend, r.registrations, 2);
+      const cpd = toFixedOrNull(r.adSpend, r.verifiedDepositors, 2);
       const leadToRegPct = r.leads > 0 ? Number(((r.registrations / r.leads) * 100).toFixed(1)) : null;
       const regToDepPct = r.registrations > 0 ? Number(((r.verifiedDepositors / r.registrations) * 100).toFixed(1)) : null;
-      const roas = r.adSpend > 0 ? Number((r.depositAmount / r.adSpend).toFixed(2)) : null;
+      const roas = toFixedOrNull(r.depositAmount, r.adSpend, 2);
 
       return {
         date: r.date,
@@ -356,12 +359,12 @@ export class AnalyticsService {
     const map = this.aggregateByPlatform(filters);
 
     const platformsSummary = Array.from(map.entries()).map(([platform, data]) => {
-      const cpl = data.leads > 0 ? Math.round(data.adSpend / data.leads) : null;
-      const cpr = data.registrations > 0 ? Math.round(data.adSpend / data.registrations) : null;
-      const cpd = data.verifiedDepositors > 0 ? Math.round(data.adSpend / data.verifiedDepositors) : null;
+      const cpl = toFixedOrNull(data.adSpend, data.leads, 2);
+      const cpr = toFixedOrNull(data.adSpend, data.registrations, 2);
+      const cpd = toFixedOrNull(data.adSpend, data.verifiedDepositors, 2);
       const leadToRegPct = data.leads > 0 ? Number(((data.registrations / data.leads) * 100).toFixed(1)) : null;
       const regToDepPct = data.registrations > 0 ? Number(((data.verifiedDepositors / data.registrations) * 100).toFixed(1)) : null;
-      const depositROAS = data.adSpend > 0 ? Number((data.depositAmount / data.adSpend).toFixed(2)) : null;
+      const depositROAS = toFixedOrNull(data.depositAmount, data.adSpend, 2);
 
       return {
         platform,
@@ -390,18 +393,18 @@ export class AnalyticsService {
       (a, b) => this.parseMonthSortKey(b.month) - this.parseMonthSortKey(a.month)
     );
     return sortedMonthly.map(m => {
-      const cpl = m.leads > 0 ? Math.round(m.adSpend / m.leads) : null;
-      const cpr = m.registrations > 0 ? Math.round(m.adSpend / m.registrations) : null;
-      const cpd = m.verifiedDepositors > 0 ? Math.round(m.adSpend / m.verifiedDepositors) : null;
+      const cpl = toFixedOrNull(m.adSpend, m.leads, 2);
+      const cpr = toFixedOrNull(m.adSpend, m.registrations, 2);
+      const cpd = toFixedOrNull(m.adSpend, m.verifiedDepositors, 2);
       const leadToRegPct = m.leads > 0 ? Number(((m.registrations / m.leads) * 100).toFixed(1)) : null;
       const regToDepPct = m.registrations > 0 ? Number(((m.verifiedDepositors / m.registrations) * 100).toFixed(1)) : null;
-      const depositROAS = m.adSpend > 0 ? Number((m.depositAmount / m.adSpend).toFixed(2)) : null;
+      const depositROAS = toFixedOrNull(m.depositAmount, m.adSpend, 2);
 
       // All-in acquisition costs use Total Business Cost
-      const allInCpl = m.leads > 0 ? Math.round(m.totalBusinessCost / m.leads) : null;
-      const allInCpr = m.registrations > 0 ? Math.round(m.totalBusinessCost / m.registrations) : null;
-      const allInCpd = m.verifiedDepositors > 0 ? Math.round(m.totalBusinessCost / m.verifiedDepositors) : null;
-      const depositToTotalCostMultiple = m.totalBusinessCost > 0 ? Number((m.depositAmount / m.totalBusinessCost).toFixed(2)) : null;
+      const allInCpl = toFixedOrNull(m.totalBusinessCost, m.leads, 2);
+      const allInCpr = toFixedOrNull(m.totalBusinessCost, m.registrations, 2);
+      const allInCpd = toFixedOrNull(m.totalBusinessCost, m.verifiedDepositors, 2);
+      const depositToTotalCostMultiple = toFixedOrNull(m.depositAmount, m.totalBusinessCost, 2);
 
       return {
         month: m.month,

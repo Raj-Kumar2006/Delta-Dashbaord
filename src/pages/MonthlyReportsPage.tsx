@@ -12,7 +12,7 @@ import {
 import { useTheme } from '../context/ThemeContext.js';
 import { useFilter } from '../context/FilterContext.js';
 import { MonthlyRecord } from '../types.js';
-import { formatINR, formatNumber, formatMultiple, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
+import { formatINR, formatUnitCostINR, formatNumber, formatMultiple, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
 import { apiFetch } from '../lib/api.js';
 import { CustomChartTooltip } from '../components/common/CustomChartTooltip.js';
 import { useGsapPage } from '../lib/animations.js';
@@ -222,13 +222,13 @@ export const MonthlyReportsPage: React.FC = () => {
                       {formatMultiple(row.depositROAS)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.allInCpl)}
+                      {formatUnitCostINR(row.allInCpl)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.allInCpr)}
+                      {formatUnitCostINR(row.allInCpr)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                      {formatINR(row.allInCpd)}
+                      {formatUnitCostINR(row.allInCpd)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
                       {formatMultiple(row.depositToTotalCostMultiple)}

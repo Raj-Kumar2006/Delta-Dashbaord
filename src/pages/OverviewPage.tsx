@@ -30,7 +30,7 @@ import {
 import { useFilter } from '../context/FilterContext.js';
 import { useTheme } from '../context/ThemeContext.js';
 import { OverviewData } from '../types.js';
-import { formatINR, formatNumber, formatPercent, formatMultiple, formatDateDDMMYYYY, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
+import { formatINR, formatUnitCostINR, formatNumber, formatPercent, formatMultiple, formatDateDDMMYYYY, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
 import { apiFetch } from '../lib/api.js';
 import { KpiCard } from '../components/common/KpiCard.js';
 import { SectionHeader } from '../components/common/SectionHeader.js';
@@ -164,7 +164,7 @@ export const OverviewPage: React.FC = () => {
             value={formatNumber(kpis.totalLeads)}
             rawValue={kpis.totalLeads}
             formatter={v => formatNumber(Math.round(v))}
-            subtitle={`Direct CPL: ${formatINR(kpis.cpl)}`}
+            subtitle={`Direct CPL: ${formatUnitCostINR(kpis.cpl)}`}
             icon={<Users className="w-4 h-4" />}
           />
           <KpiCard
@@ -263,9 +263,9 @@ export const OverviewPage: React.FC = () => {
           <KpiCard
             accent="indigo"
             label="All-in Cost Per Lead"
-            value={formatINR(kpis.allInCostPerLead)}
+            value={formatUnitCostINR(kpis.allInCostPerLead)}
             rawValue={kpis.allInCostPerLead}
-            formatter={v => formatINR(Math.round(v))}
+            formatter={v => formatUnitCostINR(v)}
             subtitle="Total Cost ÷ Total Leads"
             tooltip="All-in Cost Per Lead = Total Business Cost ÷ Total Leads"
             icon={<Percent className="w-4 h-4" />}
@@ -273,9 +273,9 @@ export const OverviewPage: React.FC = () => {
           <KpiCard
             accent="cyan"
             label="All-in Cost Per Reg"
-            value={formatINR(kpis.allInCostPerRegistration)}
+            value={formatUnitCostINR(kpis.allInCostPerRegistration)}
             rawValue={kpis.allInCostPerRegistration}
-            formatter={v => formatINR(Math.round(v))}
+            formatter={v => formatUnitCostINR(v)}
             subtitle="Total Cost ÷ Registrations"
             tooltip="All-in Cost Per Registration = Total Business Cost ÷ Total Registrations"
             icon={<Percent className="w-4 h-4" />}
@@ -283,9 +283,9 @@ export const OverviewPage: React.FC = () => {
           <KpiCard
             accent="rose"
             label="All-in Cost Per Depositor"
-            value={formatINR(kpis.allInCostPerDepositor)}
+            value={formatUnitCostINR(kpis.allInCostPerDepositor)}
             rawValue={kpis.allInCostPerDepositor}
-            formatter={v => formatINR(Math.round(v))}
+            formatter={v => formatUnitCostINR(v)}
             subtitle="Total Cost ÷ Depositors"
             tooltip="All-in Cost Per Depositor = Total Business Cost ÷ Verified Depositors"
             icon={<Percent className="w-4 h-4" />}
@@ -302,19 +302,19 @@ export const OverviewPage: React.FC = () => {
           <div className="flex items-center justify-between sm:justify-start gap-1.5">
             <span className="text-slate-500 dark:text-zinc-400">Ad CPL</span>
             <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
-              {formatINR(kpis.cpl)}
+              {formatUnitCostINR(kpis.cpl)}
             </span>
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-1.5">
             <span className="text-slate-500 dark:text-zinc-400">Ad CPR</span>
             <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
-              {formatINR(kpis.cpr)}
+              {formatUnitCostINR(kpis.cpr)}
             </span>
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-1.5">
             <span className="text-slate-500 dark:text-zinc-400">Ad CPD</span>
             <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
-              {formatINR(kpis.cpd)}
+              {formatUnitCostINR(kpis.cpd)}
             </span>
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-1.5">

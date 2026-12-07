@@ -15,7 +15,7 @@ import {
 import { useFilter } from '../context/FilterContext.js';
 import { useTheme } from '../context/ThemeContext.js';
 import { PlatformRecord } from '../types.js';
-import { formatINR, formatNumber, formatPercent, formatMultiple, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
+import { formatINR, formatUnitCostINR, formatNumber, formatPercent, formatMultiple, formatAxisINR, nonZeroMinBarSize } from '../lib/utils.js';
 import { apiFetch } from '../lib/api.js';
 import { CustomChartTooltip } from '../components/common/CustomChartTooltip.js';
 import { useGsapPage } from '../lib/animations.js';
@@ -212,7 +212,7 @@ const PlatformSummaryCard: React.FC<{ platform: PlatformRecord }> = ({ platform:
             CPL
           </span>
           <span className="font-mono font-semibold text-xs text-slate-800 dark:text-zinc-200 mt-0.5 block truncate">
-            {formatINR(p.cpl)}
+            {formatUnitCostINR(p.cpl)}
           </span>
         </div>
         <div className="px-1">
@@ -220,7 +220,7 @@ const PlatformSummaryCard: React.FC<{ platform: PlatformRecord }> = ({ platform:
             CPR
           </span>
           <span className="font-mono font-semibold text-xs text-slate-800 dark:text-zinc-200 mt-0.5 block truncate">
-            {formatINR(p.cpr)}
+            {formatUnitCostINR(p.cpr)}
           </span>
         </div>
         <div className="px-1">
@@ -228,7 +228,7 @@ const PlatformSummaryCard: React.FC<{ platform: PlatformRecord }> = ({ platform:
             CPD
           </span>
           <span className="font-mono font-semibold text-xs text-slate-800 dark:text-zinc-200 mt-0.5 block truncate">
-            {formatINR(p.cpd)}
+            {formatUnitCostINR(p.cpd)}
           </span>
         </div>
       </div>
@@ -541,13 +541,13 @@ export const PlatformPerformancePage: React.FC = () => {
                     {formatINR(row.depositAmount)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                    {formatINR(row.cpl)}
+                    {formatUnitCostINR(row.cpl)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                    {formatINR(row.cpr)}
+                    {formatUnitCostINR(row.cpr)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-slate-500 dark:text-zinc-400">
-                    {formatINR(row.cpd)}
+                    {formatUnitCostINR(row.cpd)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-indigo-600 dark:text-indigo-400">
                     {formatPercent(row.leadToRegPct)}

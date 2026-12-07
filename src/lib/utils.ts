@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Format Indian Rupee currency
-export function formatINR(amount: number | null | undefined, compact = false): string {
+export function formatINR(amount: number | null | undefined, compact = false, decimals?: number): string {
   if (amount === null || amount === undefined || isNaN(amount)) {
     return '—';
   }
@@ -18,11 +18,20 @@ export function formatINR(amount: number | null | undefined, compact = false): s
     return `₹${(amount / 100000).toFixed(2)} L`;
   }
 
+  const fractionDigits =
+    decimals !== undefined ? decimals : Math.abs(amount % 1) > 1e-6 ? 2 : 0;
+
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(amount);
+}
+
+// Format per-unit acquisition costs (CPL, CPR, CPD) with exact 2 decimals matching Google Sheets
+export function formatUnitCostINR(amount: number | null | undefined): string {
+  return formatINR(amount, false, 2);
 }
 
 // Format standard number
